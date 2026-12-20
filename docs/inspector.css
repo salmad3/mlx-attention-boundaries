@@ -1,0 +1,118 @@
+:root {
+  --paper: #fcfcfa;
+  --ink: #18222a;
+  --muted: #54646e;
+  --line: #d7dfe0;
+  --faint: #ecf0f0;
+  --rule: #82919a;
+  --accent: #006888;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101418;
+    --ink: #ecf2f5;
+    --muted: #a4b4c0;
+    --line: #303c44;
+    --faint: #1d272e;
+    --rule: #798b98;
+    --accent: #6dcdec;
+  }
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+main { width: min(816px, 100% - 36px); margin: 0 auto 48px }
+.line, .choice, .step { display: flex; align-items: center }
+.line { justify-content: space-between; gap: 8px }
+header { font-size: 14px; font-weight: 600; padding: 16px 0; border-bottom: 1px solid var(--line) }
+p, dt, footer, #machine { color: var(--muted); font-weight: 400; font-size: 14px; margin: 0 }
+h1, h2, strong { margin: 0; font-weight: 600; line-height: 1.25; letter-spacing: -.025em }
+h1 { font-size: clamp(18px, 4vw, 30px); letter-spacing: -.04em }
+h2 { font-size: 20px }
+h2 span { font: 14px var(--mono); color: var(--muted); margin-left: 4px }
+.picker { margin: 22px 0 4px }
+section { margin-top: 26px }
+section + section, footer { padding-top: 18px; border-top: 1px solid var(--line) }
+footer { margin-top: 18px; font-size: 13px }
+button, select { cursor: pointer; color: inherit; font: inherit }
+button { display: grid; place-items: center; background: none; padding: 0;
+  width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50% }
+.step { gap: 6px }
+button:disabled { color: var(--rule); opacity: .55; cursor: default }
+button:hover:enabled { color: var(--accent); background: var(--faint) }
+.choice { position: relative; gap: 10px; min-height: 38px }
+.choice:hover { color: var(--accent) }
+.choice::after, button::before {
+  content: ""; display: block; width: 8px; height: 8px;
+  transform: rotate(45deg); border: solid; border-width: 0 1.6px 1.6px 0;
+}
+.choice::after { flex: none; margin: 0 3px 4px 0; color: var(--accent) }
+button::before { transform: rotate(135deg); margin-left: 3px }
+button + button::before { transform: rotate(-45deg); margin-left: -3px }
+select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px }
+.filter { font-size: 14px; font-weight: 550 }
+.filter::after { width: 6px; height: 6px }
+:focus-visible, .choice:focus-within { outline: 2px solid var(--accent); outline-offset: 4px }
+table { width: 100%; border-spacing: 0; margin: 10px 0 8px }
+th, td { padding: 6px 0 6px 24px; white-space: nowrap; text-align: right; font-weight: 500 }
+th:first-child { padding-left: 0; text-align: left }
+thead th { font-size: 13px; color: var(--muted); font-weight: 400 }
+tbody td { font: 14px var(--mono); letter-spacing: -.025em }
+td:last-child { font-weight: 600 }
+.live::before, .excess::before {
+  content: ""; display: inline-block; width: 8px; height: 8px;
+  margin-right: 6px; background: var(--ink);
+}
+.excess::before { background: var(--accent) }
+.bar { width: 100% }
+.bar svg { display: block; width: 100%; height: 10px; background: var(--faint) }
+#difference { margin-top: 4px }
+#chart { display: block; width: 100%; margin: 14px 0 5px; cursor: crosshair; touch-action: pan-y }
+svg { fill: var(--ink) }
+text { font: 12px var(--mono); fill: var(--muted); letter-spacing: -.025em }
+.grid { stroke: var(--line); shape-rendering: crispEdges }
+.zero { stroke: var(--rule) }
+.dot { fill: var(--accent); fill-opacity: .5 }
+.median { stroke: var(--ink); stroke-width: 2 }
+#picked { fill: var(--accent); stroke: var(--paper); stroke-width: 1.6 }
+.active { fill: var(--accent); font-weight: 600 }
+.inspection { border-top: 1px solid var(--line); padding: 14px 0 }
+.inspection strong { font-size: 14px; letter-spacing: -.01em }
+dl { display: flex; margin: 0; gap: clamp(16px, 5vw, 48px); text-align: right }
+dt, #first { font-size: 13px }
+dd { margin: 3px 0 0; font: 14px var(--mono); letter-spacing: -.025em }
+#delta { font-weight: 600; color: var(--accent) }
+@media (max-width: 620px) {
+  header, #machine { font-size: 13px }
+  h2 { font-size: 18px }
+  .picker { margin-top: 16px }
+  .choice { gap: 7px }
+  .step { gap: 4px }
+  th, td { padding-left: 12px }
+  tbody td { font-size: 13px }
+  .inspection { display: grid; grid-template-columns: 1fr auto; gap: 12px }
+  dl { grid-row: 2; grid-column: 1 / -1; justify-content: space-between; gap: 6px }
+  dl > div:first-child { text-align: left }
+}
+@media (max-width: 480px) {
+  th, td { padding-left: 6px }
+  tbody tr { position: relative }
+  tbody th, tbody td { padding-bottom: 15px }
+  .bar { position: absolute; left: 0; bottom: 3px; padding: 0 }
+  .bar svg { height: 6px }
+  .filter { font-size: 13px }
+}
+@media (max-width: 360px) {
+  main { width: calc(100% - 24px) }
+  header, #machine, thead th, tbody td { font-size: 12px }
+  h1 { font-size: 17px }
+  button { width: 34px; height: 34px }
+  dd { font-size: 13px }
+}

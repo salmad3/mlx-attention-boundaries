@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Paired measurements · MLX attention</title>
+  <link rel="stylesheet" href="inspector.css">
+  <script defer src="data.js"></script>
+  <script defer src="inspector.js"></script>
+</head>
+<body>
+  <main>
+    <header class="line">
+      <label class="choice filter">
+        <span id="run-label">Run 1</span>
+        <select id="run" aria-label="Measurement run"><option>Run 1</option><option>Run 2</option></select>
+      </label>
+      <span id="machine"></span>
+    </header>
+    <noscript>Enable JavaScript to inspect these measurements.</noscript>
+    <p id="error" hidden>Keep data.js beside this file and reload to view the measurements.</p>
+    <div id="inspector" hidden>
+      <div class="line picker">
+        <div class="choice">
+          <h1 id="shape"></h1>
+          <select id="comparison" aria-label="Comparison"></select>
+        </div>
+        <div class="step">
+          <button id="prev-case" aria-label="Previous comparison"></button>
+          <button id="next-case" aria-label="Next comparison"></button>
+        </div>
+      </div>
+      <p id="condition" aria-live="polite"></p>
+
+      <section aria-labelledby="memory">
+        <h2 id="memory">Additional peak memory <span>KiB</span></h2>
+        <table aria-labelledby="memory" aria-describedby="accounting">
+          <thead>
+            <tr>
+              <th scope="col">Queries</th>
+              <td class="bar" aria-hidden="true"></td>
+              <th scope="col" class="live">Live</th>
+              <th scope="col" class="excess">Excess</th>
+              <th scope="col">Peak</th>
+            </tr>
+          </thead>
+          <tbody id="levels"></tbody>
+        </table>
+        <p id="accounting">Live is the increase with the output still in memory. Excess is the peak above that level. Both exclude the inputs already in memory.</p>
+        <p id="ranges" hidden>Ranges show the minimum and maximum of each measure separately.</p>
+      </section>
+
+      <section aria-labelledby="latency">
+        <div class="line">
+          <h2 id="latency">Paired latency <span>µs</span></h2>
+          <div class="choice filter">
+            <span id="filter-value"></span>
+            <select id="order" aria-label="Call order"></select>
+          </div>
+        </div>
+        <p id="difference" aria-live="polite"></p>
+        <svg id="chart" role="slider" tabindex="0" aria-label="Timing pair"
+             aria-valuemin="1" aria-describedby="key" aria-orientation="horizontal"></svg>
+        <div class="line inspection">
+          <div>
+            <strong id="identity"></strong>
+            <p id="first"></p>
+          </div>
+          <dl>
+            <div><dt id="left-label"></dt><dd id="left"></dd></div>
+            <div><dt id="right-label"></dt><dd id="right"></dd></div>
+            <div><dt>Difference</dt><dd id="delta"></dd></div>
+          </dl>
+          <div class="step">
+            <button id="prev-pair" aria-label="Previous pair"></button>
+            <button id="next-pair" aria-label="Next pair"></button>
+          </div>
+        </div>
+        <p id="key">Each row is one process. A and B ran the same seed in opposite case orders.
+          Vertical ticks mark the median difference. Select a dot or use the arrow keys to inspect a pair.</p>
+      </section>
+      <footer>All calls use a batch size of one. Times include the Python call, evaluation and GPU synchronization with the allocator cache enabled. We measured MLX active bytes separately after clearing idle buffers.</footer>
+    </div>
+  </main>
+</body>
+</html>
