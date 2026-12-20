@@ -35,3 +35,9 @@ We will now test a previously unmeasured **ten-head** case at 4,096 keys. With 1
 For the six-head case, request the logical sizes 768, 24 and 24 KiB and check for drops of 768, 32 and 32 KiB. At 1,025 keys and eight heads, request 1,024, 32 and 32 KiB and check for the same drops as at 4,096 keys. Independently measure fresh allocations of 24, 32, 40 and 48 KiB. Count a match only if every step agrees in bytes.
 
 For a timing check, repeat the primary comparison in isolation with four different seeds and two starting orders each. Use the same warm-up and pair counts. Disable cyclic garbage collection around the comparison and record the power source, power mode and times. Report whether the median increase remains positive in every process, separately for each order and each half. We set this descriptive check after the first two runs. All recorded comparisons will remain in the results.
+
+## Should a caller split the queries?
+
+The earlier comparison changes how much work the caller asks for. To keep the task fixed, we will give each implementation the same nine queries. One call processes the whole tensor. The other slices it into the first eight rows and the final row, evaluates fast attention on each against the same full keys and values, and concatenates the outputs in their original order.
+
+Use unmasked attention at 1,023, 4,096 and 8,192 keys. Include slicing and concatenation in the timed graph and synchronize once per arm. Compare every output element with the FP64 reference. Measure the peak for each arm separately. Report the signed time difference as split minus whole, including the range of process medians in each order. Repeat the study with the same inputs. A useful split would save time consistently enough to justify any increase in peak memory.
