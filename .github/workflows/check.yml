@@ -1,0 +1,30 @@
+name: Check attention study
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Verify both archives and generated files
+        run: |
+          python3 -m attention compare results results/repeat
+          python3 -m scripts.report --check
+          node --check docs/inspector.js
+      - name: Test the CPU reference and reported observations
+        run: |
+          python3 -m venv .bootstrap
+          .bootstrap/bin/python -m pip install uv==0.11.13
+          .bootstrap/bin/uv sync --locked --python /usr/bin/python3
+          .venv/bin/python -m unittest discover -s tests
