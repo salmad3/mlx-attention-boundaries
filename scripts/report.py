@@ -135,8 +135,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     for path, content in artifacts():
         if args.check:
-            if path.read_text() != content:
+            if path.read_text(encoding="utf-8") != content:
                 raise SystemExit(f"Stale artifact: {path}")
         else:
-            path.write_text(content)
+            path.write_text(content, encoding="utf-8", newline="\n")
         print(path)

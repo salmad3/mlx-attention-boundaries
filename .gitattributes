@@ -1,0 +1,3 @@
+# Keep the archived measurements and exported inspector data byte-for-byte stable.
+results/** text eol=lf
+docs/data.js text eol=lf

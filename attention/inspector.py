@@ -17,5 +17,5 @@ def export(before, after, target):
     target.mkdir(parents=True, exist_ok=False)
     for name in ("index.html", "inspector.css", "inspector.js"):
         shutil.copyfile(source / name, target / name)
-    (target / "data.js").write_text(data, encoding="utf-8")
+    (target / "data.js").write_text(data, encoding="utf-8", newline="\n")
     return target / "index.html"
