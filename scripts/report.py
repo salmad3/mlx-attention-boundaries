@@ -33,11 +33,20 @@ def primary(data):
 def tables(groups, full, samples):
     yield """# Recorded measurements
 
-The first two runs used the same four seeds. The isolated comparison used four other seeds. Each run launched eight processes. Each process timed 40 pairs in alternating order after eight warm-up pairs.
+We ran the full study twice on the same inputs, then timed the primary comparison alone with new inputs. The [study design](design.md) explains how we paired the calls.
 
 ## Time added by the ninth query
 
-For each pair, subtract the time for eight queries from the time for nine. Each row below reports the median difference within one process at 4,096 keys in microseconds. A and B denote opposite starting orders. The first and last halves each contain ten pairs in each order.
+For each pair, subtract the time for eight queries from the time for nine. The table reports the median of those differences in microseconds at 4,096 keys. A and B used the same seed and opposite starting orders. Each half contains ten pairs in each order.
+
+| Run | Pairs slower at nine | Median across processes (µs) |
+| --- | ---: | ---: |"""
+    for name, case in zip(("Run 1", "Run 2", "Isolated"), groups, strict=True):
+        pairs = [pair for w in case["workers"] for pair in w["pairs"]]
+        slower = sum(b > a for _, a, b in pairs)
+        yield f"| {name} | {slower} / {len(pairs)} | {center(case):+.1f} |"
+    yield """
+### Differences by process
 
 | Run | Seed | All | Eight first | Nine first | First half | Last half |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |"""

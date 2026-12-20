@@ -163,8 +163,7 @@ function timing() {
   pairs = rows.flatMap(row => row.points);
   chart.setAttribute("aria-valuemax", pairs.length);
   byId("filter-value").textContent = order.selectedOptions[0].text;
-  byId("difference").textContent = `Each dot shows the time for ${q + 1} queries minus the time for ${q}. `
-    + `The difference was positive in ${pairs.filter(p => p.delta > 0).length} of ${pairs.length} pairs.`;
+  byId("difference").textContent = `Each dot compares a pair of calls. A positive difference means ${q + 1} queries took longer than ${q}.`;
   selected = 0;
   draw();
 }

@@ -77,10 +77,9 @@
             <button id="next-pair" aria-label="Next pair"></button>
           </div>
         </div>
-        <p id="key">Each row is one process. A and B ran the same seed in opposite case orders.
-          Vertical ticks mark the median difference. Select a dot or use the arrow keys to inspect a pair.</p>
+        <p id="key">The vertical mark on each row shows the median for that process. A and B used the same inputs in reverse case order. Select a dot or use the arrow keys to inspect a pair.</p>
       </section>
-      <footer>All calls use a batch size of one. Times include the Python call, evaluation and GPU synchronization with the allocator cache enabled. We measured MLX active bytes separately after clearing idle buffers.</footer>
+      <footer>We timed each call through GPU synchronization with the allocator cache enabled. For the memory readings, we cleared idle buffers before each call.</footer>
     </div>
   </main>
 </body>

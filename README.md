@@ -1,31 +1,29 @@
 # Attention boundaries in MLX
 
-**Why does a ninth query use less memory and take longer?**
+On the M3 Max we tested, MLX fast attention took longer to process nine queries than eight, even though its additional peak memory fell from **1,096 KiB to 9 KiB**.
 
-At 4,096 keys, eight queries added **1,096 KiB** to peak MLX active memory. Nine added **9 KiB**. The ninth query also made the call slower in 319 of 320 timed pairs. We repeated the experiment on the same M3 Max and saw the slowdown in 316 of 320 pairs.
+We kept the same 4,096 keys and values on the GPU and added a query at the front. That left the original queries intact, so we could check their answers as well as time the call.
 
 <p>
   <picture>
     <source media="(max-width: 560px)" srcset="figures/boundary-mobile.svg">
-    <img src="figures/boundary.svg" alt="At 4,096 keys, extra peak memory drops from 1,096 to 9 KiB at the ninth query. Median paired latency rises by 393, 240 and 250 microseconds across three runs.">
+    <img src="figures/boundary.svg" alt="Extra peak memory falls at the ninth query. Every process recorded a positive median latency difference, including when we timed this comparison in isolation.">
   </picture>
 </p>
 
-The bars show fast attention with eight FP16 heads of width 64. Each dot summarizes 40 timed pairs in one process. The numbers on the right give the median across processes. The isolated run timed only the calls with eight and nine queries, with new inputs and Python’s cyclic garbage collector disabled.
+The size of the slowdown varied between runs. It persisted when we reversed the order of the calls and when we [timed them in isolation](docs/measurements.md#time-added-by-the-ninth-query). The timer includes the Python call and the wait for the GPU. We measured memory separately, clearing idle buffers before each call.
 
-[Measurements](docs/measurements.md) · [Allocator probes](docs/allocator.md) · [Study design](docs/design.md) · [Reproduce](#reproduce)
+## What changed at nine queries?
 
-## Where the memory went
+The keys and values already occupied 8 MiB before either call began. The chart shows how much more memory MLX counted as active while computing the result.
 
-We kept the eight query rows and prepended one more. Both calls used the same keys and values, which already occupied 8 MiB before measurement began. We measured only the additional active bytes MLX reported during each call.
+With eight queries, most of that memory was available for reuse as soon as the call finished. We kept the output alive and asked MLX for buffers sized to hold the partial results that its two-pass attention code would produce. The requests emptied the idle pool exactly. With nine queries, the pool was already empty.
 
-With eight queries, the output held 8 KiB and the peak rose **1,088 KiB** above that level. After the call, we kept the output live and requested three buffers. The idle pool fell by exactly 1,024, 32 and 32 KiB. With nine queries, the output held 9 KiB and the idle pool was empty.
+The same calculation [predicted the buffer sizes](docs/allocator.md) when we changed the number of heads. That gives us a plausible explanation for the memory drop. The measurements leave open which part of the call took longer.
 
-Those three sizes fit the partial outputs and two statistics arrays in MLX’s two-pass attention code. We [predicted the sizes for ten heads](docs/design.md#follow-up-after-two-full-runs) before testing them. All three matched. The buffer measurements help explain the allocation change. We did not isolate what caused the latency increase.
+## Does the key length matter?
 
-## Where the pattern starts
-
-With eight queries, the peak rose at both 1,024 and 1,025 keys.
+With a shorter sequence, adding a query can increase the peak instead. The change is easy to miss if you benchmark only powers of two.
 
 | Keys | 8 queries | 9 queries |
 | ---: | ---: | ---: |
@@ -33,26 +31,25 @@ With eight queries, the peak rose at both 1,024 and 1,025 keys.
 | 1,024 | 552 KiB | 9 KiB |
 | 1,025 | 1,096 KiB | 9 KiB |
 
-If your workload crosses this boundary, benchmark both sides with the mask and head layout you use. The [full sweep](docs/measurements.md#memory-sweep) covers 66 shapes. The paired comparisons include a causal mask, grouped queries and an explicit softmax implementation. All calls used synthetic inputs, batch size one and MLX 0.31.1 on one machine.
+These measurements come from synthetic, unmasked FP16 inputs with a batch size of one and eight heads of width 64 on MLX 0.31.1. The [other comparisons](docs/measurements.md#neighboring-shapes-and-variants) show what changed with a causal mask, grouped queries and an explicit softmax implementation.
 
-## Inspect a pair
+## Explore the measurements
 
-Open `docs/index.html` locally. Choose **Run 2** to see how much the timings changed. Filter by which query count ran first, then select a dot to see both call times. The arrow keys move between pairs and processes. The inspector works offline.
+Open `docs/index.html` in a local copy of the repository. Select a dot to see the two call times behind it. Switch runs or filter by which call went first. The arrow keys move between pairs and processes.
 
-## Reproduce
-
-From the repository root, use Python 3.11–3.14 to verify both saved runs and compare them. These commands use only the standard library.
+To compare the saved runs from a terminal, use Python 3.11–3.14 from the repository root. Only the standard library is required.
 
 ```sh
 python3 -m attention compare results results/repeat
-python3 -m scripts.report --check
 ```
 
-To record on an Apple silicon Mac with Metal, install the pinned dependencies with uv. Choose a new output directory for each run.
+## Compare your Mac
+
+On an Apple silicon Mac with Metal, use uv to record a run and open `rerun/view/index.html` to compare it with the reference. Choose a fresh directory for each run.
 
 ```sh
 uv run --frozen python -m attention run rerun
-python3 -m attention compare results rerun
+python3 -m attention compare results rerun --inspect rerun/view
 ```
 
-The [reproduction guide](docs/reproduce.md) covers the separate allocation probes, timing controls, numerical checks and raw record format.
+[Study design](docs/design.md) · [Reproduction guide](docs/reproduce.md) · [Raw measurements](results/)
