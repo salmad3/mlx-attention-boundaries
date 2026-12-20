@@ -2,12 +2,11 @@
 
 import gc
 import json
-import re
 import subprocess
 import sys
-from datetime import UTC, datetime
 from itertools import product
 
+from .conditions import conditions
 from .design import Case
 
 CHECKS = tuple(product((131, 149, 167, 191), (False, True)))
@@ -18,19 +17,6 @@ REQUESTS = {
     Case("fast", 1025, 8): (1024, 32, 32),
 }
 SIZES = (24, 32, 40, 48)
-
-
-def conditions():
-    def pmset(*options):
-        return subprocess.check_output(["/usr/bin/pmset", "-g", *options], text=True)
-
-    source = re.search(r"'(AC Power|Battery Power|UPS Power)'", pmset("batt"))
-    mode = re.search(r"^\s*powermode\s+(\d+)", pmset(), re.MULTILINE)
-    return {
-        "utc": datetime.now(UTC).isoformat(timespec="milliseconds"),
-        "source": source[1] if source else None,
-        "power_mode": int(mode[1]) if mode else None,
-    }
 
 
 def worker(index):

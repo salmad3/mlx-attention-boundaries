@@ -1,6 +1,7 @@
 """Measure attention on Metal or replay saved worker records offline."""
 
 import argparse
+import subprocess
 from pathlib import Path
 
 from .analysis import compare, report
@@ -32,7 +33,14 @@ def main():
             if args.action == "run":
                 collect(args.directory)
             report(load(args.directory))
-    except (OSError, RuntimeError, KeyError, ValueError, TypeError) as error:
+    except (
+        subprocess.SubprocessError,
+        OSError,
+        RuntimeError,
+        KeyError,
+        ValueError,
+        TypeError,
+    ) as error:
         parser.error(str(error))
 
 

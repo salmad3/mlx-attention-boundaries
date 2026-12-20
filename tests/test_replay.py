@@ -1,11 +1,13 @@
 """Offline regression tests mutate copies, leaving the evidence intact."""
 
 import io
+import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from attention.analysis import compare, levels, medians, summarize
 from attention.archive import collect, load
@@ -91,6 +93,24 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(f.read_bytes(), (Path("docs") / f.name).read_bytes())
             with self.assertRaises(FileExistsError):
                 export(self.runs, repeat, folder)
+
+    def test_failed_collection_retains_complete_workers(self):
+        with (
+            TemporaryDirectory() as tmp,
+            patch("attention.archive.sys.platform", "darwin"),
+            patch("attention.archive.platform.machine", return_value="arm64"),
+            patch(
+                "attention.archive.subprocess.check_output",
+                side_effect=[json.dumps(self.runs[0]), RuntimeError("stopped")],
+            ),
+            redirect_stderr(io.StringIO()) as err,
+        ):
+            target = Path(tmp) / "first"
+            with self.assertRaisesRegex(RuntimeError, "stopped"):
+                collect(target)
+            self.assertFalse(target.exists())
+            (saved,) = Path(tmp).glob("first.incomplete-*/worker-0.jsonl")
+            self.assertIn(str(saved.parent), err.getvalue())
 
     def test_no_overwrite(self):
         with self.assertRaises(FileExistsError):

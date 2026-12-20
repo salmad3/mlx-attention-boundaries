@@ -7,9 +7,10 @@ import platform
 import subprocess
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import mkdtemp
 
 from .design import PAIRS, REPEATS, WARMUP, WORKERS
+from .validate import validate
 
 SECTIONS = ("timing", "memory", "drains", "primers")
 PROTOCOL = {"schema": 1, "warmup": WARMUP, "pairs": PAIRS, "repeats": REPEATS}
@@ -17,6 +18,8 @@ PROTOCOL = {"schema": 1, "warmup": WARMUP, "pairs": PAIRS, "repeats": REPEATS}
 
 def save_worker(path, run):
     header = {k: run[k] for k in ("seed", "reverse", "environment")}
+    if "conditions" in run:
+        header["conditions"] = run["conditions"]
     with path.open("x", encoding="utf-8") as stream:
         print(json.dumps({**PROTOCOL, **header}), file=stream)
         for section in SECTIONS:
@@ -52,7 +55,6 @@ def load(folder):
     paths = [folder / f"worker-{i}.jsonl" for i in range(len(WORKERS))]
     if set(manifest) != {p.name for p in paths} or manifest != fingerprint(folder):
         raise ValueError(f"Missing, additional or modified worker files in {folder}")
-    from .validate import validate
 
     runs = [read_worker(p) for p in paths]
     validate(runs)
@@ -69,9 +71,8 @@ def collect(target):
         )
     target.parent.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, VECLIB_MAXIMUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
-    with TemporaryDirectory(dir=target.parent) as scratch:
-        folder = Path(scratch) / "run"
-        folder.mkdir()
+    folder = Path(mkdtemp(prefix=f"{target.name}.incomplete-", dir=target.parent))
+    try:
         for index, (seed, reverse) in enumerate(WORKERS):
             print(
                 f"Worker {index + 1}/{len(WORKERS)}   seed {seed}   reverse {reverse}",
@@ -84,3 +85,6 @@ def collect(target):
         (folder / "manifest.json").write_text(json.dumps(fingerprint(folder), indent=2) + "\n")
         load(folder)
         folder.rename(target)
+    except BaseException:
+        print(f"Unverified records retained at {folder}", file=sys.stderr)
+        raise

@@ -10,6 +10,7 @@ from time import perf_counter_ns
 import mlx.core as mx
 import numpy as np
 
+from .conditions import conditions
 from .design import DRAINS, PAIRED, PAIRS, PRIMERS, REPEATS, SURVEY, WARMUP, WORKERS, Case, order
 from .inputs import errors, inputs, reference
 
@@ -159,10 +160,12 @@ def run(index):
         raise RuntimeError("Measurement requires Apple silicon and Metal")
     mx.set_default_device(mx.gpu)
     seed, reverse = WORKERS[index]
+    start = conditions()
     timing = [
         timed_pair(seed, case, (PAIRED.index(case) + reverse) % 2)
         for case in order(PAIRED, seed, reverse)
     ]
+    end = conditions()
     memory = [survey(seed, case) for case in order(SURVEY, seed, reverse)]
     drains = [probe(seed, c, requests=DRAINS[c]) for c in order(DRAINS, seed, reverse)]
     primes = [
@@ -173,6 +176,7 @@ def run(index):
         "seed": seed,
         "reverse": reverse,
         "environment": environment(),
+        "conditions": {"start": start, "end": end},
         "timing": timing,
         "memory": memory,
         "drains": drains,
