@@ -1,0 +1,97 @@
+{
+  "seed": 42,
+  "captures": [
+    {
+      "device": "Apple M3 Max",
+      "macos": "27.3",
+      "mlx": "0.31.1",
+      "numpy": "2.4.3",
+      "python": "3.14.4",
+      "keys": 1023,
+      "queries": 8,
+      "names": [
+        "queries",
+        "keys",
+        "values"
+      ],
+      "buffer_file_bytes": [
+        1048576,
+        1048576
+      ],
+      "buffer_link_target_bytes": []
+    },
+    {
+      "device": "Apple M3 Max",
+      "macos": "27.3",
+      "mlx": "0.31.1",
+      "numpy": "2.4.3",
+      "python": "3.14.4",
+      "keys": 1024,
+      "queries": 8,
+      "names": [
+        "queries",
+        "keys",
+        "values",
+        "sdpa_vector_2pass_2_float16_t_64",
+        "partials",
+        "sums",
+        "maxs",
+        "blocks"
+      ],
+      "buffer_file_bytes": [
+        524288,
+        1048576,
+        1048576
+      ],
+      "buffer_link_target_bytes": []
+    },
+    {
+      "device": "Apple M3 Max",
+      "macos": "27.3",
+      "mlx": "0.31.1",
+      "numpy": "2.4.3",
+      "python": "3.14.4",
+      "keys": 4096,
+      "queries": 8,
+      "names": [
+        "queries",
+        "keys",
+        "values",
+        "sdpa_vector_2pass_2_float16_t_64",
+        "partials",
+        "sums",
+        "maxs",
+        "blocks"
+      ],
+      "buffer_file_bytes": [
+        32768,
+        1048576,
+        4194304,
+        4194304
+      ],
+      "buffer_link_target_bytes": [
+        32768
+      ]
+    },
+    {
+      "device": "Apple M3 Max",
+      "macos": "27.3",
+      "mlx": "0.31.1",
+      "numpy": "2.4.3",
+      "python": "3.14.4",
+      "keys": 4096,
+      "queries": 9,
+      "names": [
+        "NQ_aligned",
+        "NK_aligned",
+        "qL_rem",
+        "kL_rem"
+      ],
+      "buffer_file_bytes": [
+        4194304,
+        4194304
+      ],
+      "buffer_link_target_bytes": []
+    }
+  ]
+}
