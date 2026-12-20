@@ -4,7 +4,7 @@ We ran the full study twice on the same inputs, then timed the primary compariso
 
 ## Time added by the ninth query
 
-For each pair, subtract the time for eight queries from the time for nine. The table reports the median of those differences in microseconds at 4,096 keys. A and B used the same seed and opposite starting orders. Each half contains ten pairs in each order.
+For each pair, subtract the time for eight queries from the time for nine. The table reports the median of those differences in microseconds at 4,096 keys. Both full runs showed a slowdown, but the size changed substantially. We did not record power or thermal conditions for those runs, so we cannot attribute the difference to a specific cause. A and B used the same seed and opposite starting orders. Each half contains ten pairs in each order.
 
 | Run | Pairs slower at nine | Median across processes (µs) |
 | --- | ---: | ---: |
@@ -43,7 +43,7 @@ For each pair, subtract the time for eight queries from the time for nine. The t
 
 ## Neighboring shapes and variants
 
-Times are in microseconds. For each quantity, take the median within a process, then the median across the eight processes. The paired difference can differ from the subtraction of the two time columns. The range spans the eight process medians of paired differences.
+The [variant definitions](reproduce.md#check-numerical-agreement) describe the change from the default. Times are in microseconds. For each quantity, take the median within a process, then the median across processes. The paired difference can differ from the subtraction of the two time columns. The range spans the eight process medians of paired differences.
 
 Each peak is the increase in MLX active memory above the resident baseline in KiB. Each column summarizes 24 separate measurements with idle buffers cleared. A single value means all readings agreed before rounding. Explicit attention includes an additional two bytes in several rows.
 
@@ -88,6 +88,19 @@ Each peak is the increase in MLX active memory above the resident baseline in Ki
 | fp32 | 4,096 | 8 → 9 | 2128 → 32 | 284.8 | 601.5 | +311.5 | +272.2 to +422.8 |
 | h6 | 4,096 | 8 → 9 | 838 → 6.75 | 266.6 | 474.6 | +207.6 | +198.1 to +285.8 |
 | h12 | 4,096 | 8 → 9 | 1644 → 13.5 | 311.1 | 473.2 | +166.9 | +154.8 to +193.7 |
+
+## Splitting the same nine queries
+
+A negative difference means splitting was faster. The first two time columns summarize each arm separately. The paired difference is the median across process medians. The order columns give the range of process medians for each call order. All times are in microseconds.
+
+| Run | Keys | Whole | Split | Difference | Whole first | Split first | Peak KiB, whole → split |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1,023 | 295.6 | 271.8 | -27.9 | -56.5 to -13.4 | -41.4 to -20.4 | 9 → 18 |
+| 1 | 4,096 | 540.9 | 336.7 | -201.0 | -230.0 to -135.8 | -348.4 to -136.5 | 9 → 1174 |
+| 1 | 8,192 | 884.7 | 416.1 | -413.8 | -485.7 to -334.7 | -627.1 to -331.4 | 9 → 1174 |
+| 2 | 1,023 | 318.6 | 274.0 | -41.3 | -166.8 to -20.5 | -125.4 to -26.2 | 9 → 18 |
+| 2 | 4,096 | 540.5 | 330.2 | -199.6 | -226.6 to -128.1 | -265.8 to -207.6 | 9 → 1174 |
+| 2 | 8,192 | 898.1 | 422.7 | -469.8 | -567.4 to -329.9 | -564.8 to -385.3 | 9 → 1174 |
 
 ## Memory sweep
 

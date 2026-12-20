@@ -2,7 +2,6 @@
 
 import gc
 import json
-import subprocess
 import sys
 from itertools import product
 
@@ -53,9 +52,4 @@ def worker(index):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2:
-        print(json.dumps(worker(int(sys.argv[1])), allow_nan=False))
-    else:
-        for i in range(len(CHECKS)):
-            data = subprocess.check_output([sys.executable, "-m", "attention.confirm", str(i)])
-            print(data.decode().strip(), flush=True)
+    print(json.dumps(worker(int(sys.argv[1])), allow_nan=False))

@@ -1,11 +1,11 @@
 """Regenerate the reference figures, tables and local inspector inputs."""
 
 import argparse
-import json
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
 
+from attention import controls
 from attention.analysis import kib, levels, medians, side, span, summarize
 from attention.archive import load
 from attention.design import Case
@@ -30,14 +30,14 @@ def primary(data):
     return next(c for c in data["cases"] if identity(c) == Case("fast", 4096, 8))
 
 
-def tables(groups, full, samples):
+def tables(groups, full, samples, splits):
     yield """# Recorded measurements
 
 We ran the full study twice on the same inputs, then timed the primary comparison alone with new inputs. The [study design](design.md) explains how we paired the calls.
 
 ## Time added by the ninth query
 
-For each pair, subtract the time for eight queries from the time for nine. The table reports the median of those differences in microseconds at 4,096 keys. A and B used the same seed and opposite starting orders. Each half contains ten pairs in each order.
+For each pair, subtract the time for eight queries from the time for nine. The table reports the median of those differences in microseconds at 4,096 keys. Both full runs showed a slowdown, but the size changed substantially. We did not record power or thermal conditions for those runs, so we cannot attribute the difference to a specific cause. A and B used the same seed and opposite starting orders. Each half contains ten pairs in each order.
 
 | Run | Pairs slower at nine | Median across processes (µs) |
 | --- | ---: | ---: |"""
@@ -66,7 +66,7 @@ For each pair, subtract the time for eight queries from the time for nine. The t
     yield """
 ## Neighboring shapes and variants
 
-Times are in microseconds. For each quantity, take the median within a process, then the median across the eight processes. The paired difference can differ from the subtraction of the two time columns. The range spans the eight process medians of paired differences.
+The [variant definitions](reproduce.md#check-numerical-agreement) describe the change from the default. Times are in microseconds. For each quantity, take the median within a process, then the median across processes. The paired difference can differ from the subtraction of the two time columns. The range spans the eight process medians of paired differences.
 
 Each peak is the increase in MLX active memory above the resident baseline in KiB. Each column summarizes 24 separate measurements with idle buffers cleared. A single value means all readings agreed before rounding. Explicit attention includes an additional two bytes in several rows.
 """
@@ -83,6 +83,22 @@ Each peak is the increase in MLX active memory above the resident baseline in Ki
                 f"{side(c, 0):.1f} | {side(c, 1):.1f} | {center(c):+.1f} | {lo:+.1f} to {hi:+.1f} |"
             )
         yield ""
+    yield """## Splitting the same nine queries
+
+A negative difference means splitting was faster. The first two time columns summarize each arm separately. The paired difference is the median across process medians. The order columns give the range of process medians for each call order. All times are in microseconds.
+
+| Run | Keys | Whole | Split | Difference | Whole first | Split first | Peak KiB, whole → split |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"""
+    for i, rows in enumerate(splits, 1):
+        for k in controls.split.KEYS:
+            peaks, deltas = controls.split_stats(rows, k)
+            cells = {"workers": [c for r in rows for c in r["cases"] if c["keys"] == k]}
+            ranges = [f"{min(deltas[a]):+.1f} to {max(deltas[a]):+.1f}" for a in ("whole", "split")]
+            yield (
+                f"| {i} | {k:,} | {side(cells, 0):.1f} | {side(cells, 1):.1f} | {median(deltas[None]):+.1f} | "
+                f"{ranges[0]} | {ranges[1]} | {kib(peaks[0])} → {kib(peaks[1])} |"
+            )
+    yield ""
     yield """## Memory sweep
 
 Run 1, eight FP16 heads of width 64. The two implementations receive the same inputs. All sizes are in KiB. Excess is peak minus the active level while the output was live.
@@ -101,7 +117,7 @@ Run 1, eight FP16 heads of width 64. The two implementations receive the same in
 def artifacts():
     runs = [load(Path(p)) for p in ("results", "results/repeat")]
     full = list(map(summarize, runs))
-    checks = [json.loads(line) for line in Path("results/follow-up.jsonl").read_text().splitlines()]
+    checks, *splits = controls.load(Path("results"))
     isolated = {
         "workers": [{**r["timing"], "seed": r["seed"], "reverse": r["reverse"]} for r in checks]
     }
@@ -109,7 +125,7 @@ def artifacts():
     samples = collect_samples(runs[0])
     for suffix in ("", "-mobile"):
         yield Path(f"figures/boundary{suffix}.svg"), render(samples, groups, bool(suffix))
-    yield Path("docs/measurements.md"), "\n".join(tables(groups, full, samples)) + "\n"
+    yield Path("docs/measurements.md"), "\n".join(tables(groups, full, samples, splits)) + "\n"
     yield Path("docs/data.js"), browser_data(full)
 
 

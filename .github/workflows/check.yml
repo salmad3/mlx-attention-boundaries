@@ -20,6 +20,7 @@ jobs:
       - name: Verify both archives and generated files
         run: |
           python3 -m attention compare results results/repeat
+          python3 -m attention verify-controls results
           python3 -m scripts.report --check
           node --check docs/inspector.js
       - name: Test the CPU reference and reported observations
