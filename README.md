@@ -55,4 +55,4 @@ uv run --frozen python -m attention run rerun
 python3 -m attention compare results rerun --inspect rerun/view
 ```
 
-[Study design](docs/design.md) · [Reproduction guide](docs/reproduce.md) · [Raw measurements](results/)
+[Study design](docs/design.md) · [Reproduction guide](docs/reproduce.md) · [Raw measurements](results/) · [MIT license](LICENSE)
