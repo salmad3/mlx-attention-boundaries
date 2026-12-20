@@ -53,15 +53,20 @@ The default is unmasked FP16 with batch size one, eight heads and width 64. The 
 
 The CPU checks and shared-row comparisons use absolute maximum error and relative L2 error. We flag either measure above 0.003 for FP16 or 0.00002 for FP32. We chose these limits after preflight to catch large errors on standard normal inputs. Across the two sweeps the largest sampled absolute errors were below 0.000121 for default fast attention and 0.000259 for explicit attention. The eight shared rows at 4,096 keys differed by at most 0.00006104 on the default fast path. Equal mathematical inputs can produce different rounded outputs.
 
-## Repeat the follow-up
+## Check the timing and memory trade-off
 
 ```sh
 mkdir -p rerun
-uv run --frozen python -m attention.confirm > rerun/follow-up.jsonl
+uv run --frozen python -m attention controls rerun/controls
+python3 -m attention verify-controls rerun/controls
 uv run --frozen python scripts/capture.py > rerun/capture.json
 ```
 
 The [isolated run](../results/follow-up.jsonl) starts eight fresh processes with four new seeds. Each measures only the primary pair before testing the allocator. We disabled Python cyclic garbage collection during that comparison. The machine reported AC power and power mode 2 at every check. The design changed several conditions together, so the timing difference between runs cannot be attributed to garbage collection.
+
+The [split experiment](../attention/split.py) starts fresh processes after the isolated comparison. The two implementations receive the same nine unmasked queries and the same keys and values. One calls fast attention once. The other slices the queries at row eight, calls fast attention on each slice and concatenates the outputs in order. Both evaluate the final tensor and synchronize once inside the timed interval. We check all rows against FP64 and compare the two outputs directly. At 4,096 keys the largest absolute difference between the implementations was below 0.000062.
+
+The split records store the name of the method run first, followed by the whole and split durations in nanoseconds. Each process alternates method order. The [measurements](measurements.md#splitting-the-same-nine-queries) show the results for each order. For a fresh run, use the same commands with a new directory.
 
 The optional capture script starts a separate Metal process per shape. It writes a temporary trace, retains selected names and file lengths, and deletes the trace. Metal’s capture layout can change. A failed extraction does not invalidate the separate allocator measurements.
 
@@ -76,4 +81,4 @@ Each JSON Lines file begins with the seed, order flag, environment and sample co
 | drains | After the memory sample, each step records the request in KiB, remaining idle bytes and active bytes. Earlier requests remain live. |
 | primers | The primer field gives the size in KiB of a single buffer released into the cleared pool. Zero leaves the pool empty. |
 
-The follow-up uses one line per process, including timing, independent allocations and probes. The two worker manifests cover only their respective worker files. The tests check the separate capture and follow-up evidence.
+The follow-up uses one line per process, including timing, independent allocations and probes. Each worker manifest covers its own full run. The separate `controls.json` file covers the isolated comparison, both split runs and the reference capture when present. The tests check the reported capture names and allocation sequences.

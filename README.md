@@ -1,8 +1,8 @@
 # Attention boundaries in MLX
 
-On the M3 Max we tested, MLX fast attention took longer to process nine queries than eight, even though its additional peak memory fell from **1,096 KiB to 9 KiB**.
+On our M3 Max, MLX fast attention took longer to process nine queries than eight, even as the additional peak memory fell from **1,096 KiB to 9 KiB**.
 
-We kept the same 4,096 keys and values on the GPU and added a query at the front. That left the original queries intact, so we could check their answers as well as time the call.
+Both calls used the same 4,096 keys and values. We timed them with the allocator cache enabled, then cleared idle buffers before each memory reading.
 
 <p>
   <picture>
@@ -11,39 +11,42 @@ We kept the same 4,096 keys and values on the GPU and added a query at the front
   </picture>
 </p>
 
-The size of the slowdown varied between runs. It persisted when we reversed the order of the calls and when we [timed them in isolation](docs/measurements.md#time-added-by-the-ninth-query). The timer includes the Python call and the wait for the GPU. We measured memory separately, clearing idle buffers before each call.
+Each dot shows the median time the ninth query added in one process. The slowdown varied between runs but persisted when we reversed the call order and when we [timed the comparison in isolation](docs/measurements.md#time-added-by-the-ninth-query).
 
-## What changed at nine queries?
+## Is it worth splitting the work?
 
-The keys and values already occupied 8 MiB before either call began. The chart shows how much more memory MLX counted as active while computing the result.
+We tried processing the last row separately and joining it to the output for the first eight. At 4,096 keys, [splitting the block](docs/measurements.md#splitting-the-same-nine-queries) saved about **0.2 ms** in both runs, including the time to slice the input and reassemble the result. The split required about **1.1 MiB** more peak memory.
 
-With eight queries, most of that memory was available for reuse as soon as the call finished. We kept the output alive and asked MLX for buffers sized to hold the partial results that its two-pass attention code would produce. The requests emptied the idle pool exactly. With nine queries, the pool was already empty.
+The split works here because every query can attend to every key. A causal mask would need to preserve each row’s original position. We measured the attention call alone, so the results tell us little about how much time a model would save during decoding.
 
-The same calculation [predicted the buffer sizes](docs/allocator.md) when we changed the number of heads. That gives us a plausible explanation for the memory drop. The measurements leave open which part of the call took longer.
+## Where the memory went
 
-## Does the key length matter?
+The keys and values alone occupied 8 MiB before either call began. We subtracted the memory already in use so the chart shows only what each call added.
 
-With a shorter sequence, adding a query can increase the peak instead. The change is easy to miss if you benchmark only powers of two.
+With eight queries, most of the extra memory was available for reuse as soon as the call finished. We kept the output alive and requested [buffers sized for MLX’s two-pass attention code](docs/allocator.md). Those requests emptied the idle pool exactly. With nine queries, the pool was already empty.
+
+The slowdown also appeared at 1,023 keys, where the peak barely changed. The buffer sizes help explain the drop in memory, but the cause of the slowdown remains open.
 
 | Keys | 8 queries | 9 queries |
 | ---: | ---: | ---: |
-| 1,023 | 8 KiB | 9 KiB |
-| 1,024 | 552 KiB | 9 KiB |
-| 1,025 | 1,096 KiB | 9 KiB |
+| 1,023 | 8 KiB | 9 KiB |
+| 1,024 | 552 KiB | 9 KiB |
+| 1,025 | 1,096 KiB | 9 KiB |
 
-These measurements come from synthetic, unmasked FP16 inputs with a batch size of one and eight heads of width 64 on MLX 0.31.1. The [other comparisons](docs/measurements.md#neighboring-shapes-and-variants) show what changed with a causal mask, grouped queries and an explicit softmax implementation.
+We used MLX 0.31.1 with synthetic FP16 inputs, a batch size of one and eight heads of width 64. The [other comparisons](docs/measurements.md#neighboring-shapes-and-variants) cover causal masking, grouped queries and an explicit softmax implementation.
 
 ## Explore the measurements
 
-Open `docs/index.html` in a local copy of the repository. Select a dot to see the two call times behind it. Switch runs or filter by which call went first. The arrow keys move between pairs and processes.
+Open `docs/index.html` locally to inspect either full run. Select a dot to see the paired call times or filter by which call went first. Use the arrow keys to move between pairs and processes.
 
-To compare the saved runs from a terminal, use Python 3.11–3.14 from the repository root. Only the standard library is required.
+You can also compare the saved runs from the repository root with Python 3.11–3.14 and its standard library.
 
 ```sh
 python3 -m attention compare results results/repeat
+python3 -m attention verify-controls results
 ```
 
-## Compare your Mac
+## Run the benchmark on your Mac
 
 On an Apple silicon Mac with Metal, use uv to record a run and open `rerun/view/index.html` to compare it with the reference. Choose a fresh directory for each run.
 
