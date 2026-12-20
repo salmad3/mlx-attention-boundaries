@@ -25,3 +25,13 @@ The two-pass kernel in MLX 0.31.1 stores a partial output and two FP32 statistic
 3. Prime the empty cache with a single 15 or 16 KiB allocation. The reuse rule in MLX rejects a buffer at least twice the requested size. For eight queries we expect the live increase to be 15 or 8 KiB respectively. For nine we expect 15 or 16 KiB. This tests whether reuse alone can change the apparent size of the output.
 
 A size match alone cannot establish kernel dispatch. Keep Metal captures separate from the benchmark. No claim about full-model throughput, total device memory or the benefit of padding follows from these calls.
+
+## Follow-up after two full runs
+
+The two full runs at commit `70551cb` gave median paired increases of 393 and 240 µs. Both returned the predicted excesses at six and twelve heads. We checked those allocation sizes in a preflight after writing the original plan. Repeating a deterministic measurement with different values offers little additional evidence about its cause.
+
+We will now test a previously unmeasured **ten-head** case at 4,096 keys. With 128 blocks, eight rows and 64 FP16 values, the predicted partials occupy 1,280 KiB. Each statistics array has 40 KiB of logical data. With rounding to 16 KiB pages, we expect two 48 KiB allocations. The predicted peak above the final live level is **1,376 KiB**. The output adds 10 KiB. We will request 1,280, 40 and 40 KiB with the output held live. We predict an idle sequence of **1,376 → 96 → 48 → 0 KiB**. Nine queries should start with zero idle bytes.
+
+For the six-head case, request the logical sizes 768, 24 and 24 KiB and check for drops of 768, 32 and 32 KiB. At 1,025 keys and eight heads, request 1,024, 32 and 32 KiB and check for the same drops as at 4,096 keys. Independently measure fresh allocations of 24, 32, 40 and 48 KiB. Count a match only if every step agrees in bytes.
+
+For a timing check, repeat the primary comparison in isolation with four different seeds and two starting orders each. Use the same warm-up and pair counts. Disable cyclic garbage collection around the comparison and record the power source, power mode and times. Report whether the median increase remains positive in every process, separately for each order and each half. We set this descriptive check after the first two runs. All recorded comparisons will remain in the results.
