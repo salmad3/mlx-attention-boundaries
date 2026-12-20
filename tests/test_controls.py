@@ -4,6 +4,7 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 from statistics import median
+from unittest.mock import patch
 
 from attention import controls
 
@@ -47,6 +48,15 @@ class ControlTests(unittest.TestCase):
                 target[path[-1]] = value
                 with self.assertRaises(ValueError):
                     controls.check_split(data)
+
+    @patch("attention.controls.WARMUP", 7)
+    def test_odd_warmup_reverses_first_recorded_arm(self):
+        data = deepcopy(self.splits[0])
+        for row in data:
+            for cell in row["cases"]:
+                for pair in cell["pairs"]:
+                    pair[0] = "whole" if pair[0] == "split" else "split"
+        controls.check_split(data)
 
     def test_invalid_probe(self):
         data = deepcopy(self.isolated)

@@ -11,7 +11,7 @@ from tempfile import mkdtemp
 
 from . import confirm, split
 from .analysis import levels
-from .design import PAIRS, REPEATS, Case, order
+from .design import PAIRS, REPEATS, WARMUP, Case, order
 from .validate import accuracy, identity, memory, require, timing
 
 FILES = ("follow-up.jsonl", "split-1.jsonl", "split-2.jsonl")
@@ -55,7 +55,7 @@ def check_split(rows):
             case = Case("fast", k, 9)
             require(len(cell["pairs"]) == PAIRS, "Wrong split pair count")
             for i, (first, whole, divided) in enumerate(cell["pairs"]):
-                require(first == split.ARMS[(i + row["reverse"]) % 2], "Wrong split order")
+                require(first == split.ARMS[(i + WARMUP + row["reverse"]) % 2], "Wrong split order")
                 require(all(type(t) is int and t > 0 for t in (whole, divided)), "Invalid duration")
             for name in split.ARMS:
                 samples = cell["samples"][name]
