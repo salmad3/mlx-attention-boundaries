@@ -37,6 +37,7 @@ def line(x, y, end, bottom, cls="rule"):
 def memory(samples):
     yield text(0, 20, "Additional peak memory", "heading")
     yield text(0, 43, "KiB above resident inputs")
+    labels = {}
     floor = 207
     for tick in (0, 512, 1024):
         y = floor - tick / 8
@@ -47,7 +48,8 @@ def memory(samples):
         values = {(sample[2] - sample[1]) / 1024 for sample in samples[c]}
         if len(values) != 1:
             raise ValueError("The reference chart requires constant memory per shape")
-        height = values.pop() / 8
+        labels[q] = values.pop()
+        height = labels[q] / 8
         x = 52 + (q - 1) * 19.5
         mark = "mark" if q in (8, 9) else "bar"
         yield (
@@ -56,8 +58,8 @@ def memory(samples):
         )
         if q in (1, 4, 8, 9, 12, 16):
             yield text(x, 230, q, "highlight" if q in (8, 9) else "", "middle")
-    yield text(197, 64, "1,096", "highlight", "middle")
-    yield text(208, 191, "9", "highlight", "middle")
+    yield text(188.5, floor - labels[8] / 8 - 6, f"{labels[8]:,g}", "highlight", "middle")
+    yield text(208, floor - labels[9] / 8 - 15, f"{labels[9]:,g}", "highlight", "middle")
     yield text(197, 254, "Queries", anchor="middle")
 
 
