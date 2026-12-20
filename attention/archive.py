@@ -42,7 +42,8 @@ def read_worker(path):
 
 def fingerprint(folder):
     return {
-        f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.glob("*.jsonl"))
+        f.name: hashlib.sha256(f.read_bytes()).hexdigest()
+        for f in sorted(folder.glob("worker-*.jsonl"))
     }
 
 
