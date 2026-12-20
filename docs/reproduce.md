@@ -26,8 +26,10 @@ Close competing GPU workloads if practical. Leave the machine on the same power 
 uv run --frozen python -m attention run rerun/first
 uv run --frozen python -m attention run rerun/second
 python3 -m attention compare rerun/first rerun/second
-python3 -m attention compare results rerun/first
+python3 -m attention compare results rerun/first --inspect rerun/view
 ```
+
+Open `rerun/view/index.html` to compare your machine with the reference. Run 1 corresponds to the first directory on the command line and Run 2 to the second. The files are self-contained and work without a server.
 
 Each destination must be new. The recorder starts eight processes serially. It writes to a temporary directory and moves it into place after validation. A failed worker stops collection. Save the terminal error when diagnosing an incomplete run. The verifier checks the experimental protocol without requiring a different device to reproduce this Mac’s peaks.
 

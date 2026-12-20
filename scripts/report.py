@@ -9,6 +9,7 @@ from statistics import median
 from attention.analysis import kib, levels, medians, side, span, summarize
 from attention.archive import load
 from attention.design import Case
+from attention.inspector import browser_data
 from attention.validate import identity
 from scripts.figure import render
 
@@ -100,10 +101,7 @@ def artifacts():
     for suffix in ("", "-mobile"):
         yield Path(f"figures/boundary{suffix}.svg"), render(samples, groups, bool(suffix))
     yield Path("docs/measurements.md"), "\n".join(tables(groups, full, samples)) + "\n"
-    yield (
-        Path("docs/data.js"),
-        "window.studies = " + json.dumps(full, separators=(",", ":")) + ";\n",
-    )
+    yield Path("docs/data.js"), browser_data(full)
 
 
 if __name__ == "__main__":

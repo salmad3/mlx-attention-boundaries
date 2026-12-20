@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .analysis import compare, report
 from .archive import collect, load
+from .inspector import export
 
 
 def main():
@@ -17,10 +18,16 @@ def main():
     diff = commands.add_parser("compare", help="compare two verified runs side by side")
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
+    diff.add_argument(
+        "--inspect", type=Path, metavar="DIR", help="export an offline inspector to a new directory"
+    )
     args = parser.parse_args()
     try:
         if args.action == "compare":
-            compare(load(args.before), load(args.after))
+            before, after = load(args.before), load(args.after)
+            compare(before, after)
+            if args.inspect:
+                print(export(before, after, args.inspect))
         else:
             if args.action == "run":
                 collect(args.directory)

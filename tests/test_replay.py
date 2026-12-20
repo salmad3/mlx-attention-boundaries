@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from attention.analysis import compare, levels, medians, summarize
 from attention.archive import collect, load
 from attention.design import PAIRED, SURVEY, WORKERS
+from attention.inspector import export
 from attention.validate import validate
 
 
@@ -78,6 +79,18 @@ class ReplayTests(unittest.TestCase):
             (Path(tmp) / "manifest.json").write_text("{}")
             with self.assertRaisesRegex(ValueError, "worker files"):
                 load(Path(tmp))
+
+    def test_export_matches_reference_and_refuses_overwrite(self):
+        repeat = load(Path("results/repeat"))
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "offline"
+            index = export(self.runs, repeat, folder)
+            self.assertEqual(index.name, "index.html")
+            self.assertEqual(len(list(folder.iterdir())), 4)
+            for f in folder.iterdir():
+                self.assertEqual(f.read_bytes(), (Path("docs") / f.name).read_bytes())
+            with self.assertRaises(FileExistsError):
+                export(self.runs, repeat, folder)
 
     def test_no_overwrite(self):
         with self.assertRaises(FileExistsError):

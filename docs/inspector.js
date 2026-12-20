@@ -171,6 +171,7 @@ function timing() {
 
 function choose(index) {
   comparison.selectedIndex = index;
+  byId("machine").textContent = study.device + " · MLX " + study.mlx;
   current = study.cases[index];
   const {q, keys, variant} = current;
   byId("shape").textContent = `${number(keys)} keys · ${q} → ${q + 1} queries`;
@@ -195,7 +196,6 @@ function start(studies) {
     choose(comparison.selectedIndex);
   };
   byId("inspector").hidden = false;
-  byId("machine").textContent = study.device + " · MLX " + study.mlx;
   for (const {q, keys, variant} of study.cases) {
     comparison.add(new Option(`${number(keys)} keys · ${q} → ${q + 1} queries · ${variants[variant]}`));
   }
