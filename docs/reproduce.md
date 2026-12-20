@@ -1,0 +1,77 @@
+# Reproducing the measurements
+
+The recorded device was an Apple M3 Max running macOS 27.3 with Python 3.14.4, MLX 0.31.1 and NumPy 2.4.3. We used the Metal GPU and a single host process at a time. Run the commands from the repository root. No model weights or datasets are required.
+
+## Inspect saved runs
+
+```sh
+python3 -m attention verify results
+python3 -m attention compare results results/repeat
+python3 -m scripts.report --check
+```
+
+The first two commands verify worker file hashes, worker identities, environments, shape order, pairing, timing signs, sample counts, numerical error limits and memory accounting. The third regenerates the charts, tables and inspector data in memory and checks them against the files on disk. Run the tests below for the recorded device’s specific outcomes, including every step of the buffer probes.
+
+```sh
+uv run --frozen python -m unittest discover -s tests
+```
+
+Linux can replay both archives and run the CPU tests. Only the measurement commands need Metal. The lockfile pins dependencies for Python 3.11–3.14. Running the tests on a CPU cannot establish that an MLX build reproduces the original timings.
+
+## Record a comparison
+
+Close competing GPU workloads if practical. Leave the machine on the same power source across runs. Record both runs even when their timing distributions differ.
+
+```sh
+uv run --frozen python -m attention run rerun/first
+uv run --frozen python -m attention run rerun/second
+python3 -m attention compare rerun/first rerun/second
+python3 -m attention compare results rerun/first
+```
+
+Each destination must be new. The recorder starts eight processes serially. It writes to a temporary directory and moves it into place after validation. A failed worker stops collection. Save the terminal error when diagnosing an incomplete run. The verifier checks the experimental protocol without requiring a different device to reproduce this Mac’s peaks.
+
+The two full runs used four seeds with a shuffled case order and its reverse per seed. A process prepares the smaller query tensor from the final rows of the larger tensor. Keys and values stay resident across calls. The first query count alternates by pair and flips in the second process for the same seed. Timing starts immediately before the Python call and ends after evaluation and GPU synchronization. The allocator cache stays enabled. The timer excludes input creation, output release and validation. These times include host overhead. Machine load, clock speeds and thermal state can vary. We did not record power or thermal conditions for the two full runs.
+
+We measured memory after timing, in a separate pass. Each case gets one warm-up, then three readings with idle buffers cleared and peak counters reset before each call. We release the output after recording the peak and active levels. Cached free buffers, host arrays and allocations outside MLX’s active counter fall outside this measure.
+
+## Check numerical agreement
+
+The [CPU implementation](../attention/inputs.py) uses the same rounded inputs and evaluates stable softmax in FP64. It checks all heads and all rows through 16 queries. At larger sizes, it checks the first, middle and final rows. We check finiteness across the full output. A separate comparison uses every shared row of each adjacent pair.
+
+The default is unmasked FP16 with batch size one, eight heads and width 64. The explicit variant multiplies the queries by the transposed keys, scales the scores, applies precise softmax and multiplies by the values. The other variants change one property of fast attention at 4,096 keys.
+
+| Variant | Change |
+| --- | --- |
+| causal | Last query aligns with the last key |
+| gqa | Two key and value heads serve eight query heads |
+| wide | Head width 128 |
+| fp32 | FP32 inputs |
+| h6, h12 | Six or twelve heads |
+
+The CPU checks and shared-row comparisons use absolute maximum error and relative L2 error. We flag either measure above 0.003 for FP16 or 0.00002 for FP32. We chose these limits after preflight to catch large errors on standard normal inputs. Across the two sweeps the largest sampled absolute errors were below 0.000121 for default fast attention and 0.000259 for explicit attention. The eight shared rows at 4,096 keys differed by at most 0.00006104 on the default fast path. Equal mathematical inputs can produce different rounded outputs.
+
+## Repeat the follow-up
+
+```sh
+mkdir -p rerun
+uv run --frozen python -m attention.confirm > rerun/follow-up.jsonl
+uv run --frozen python scripts/capture.py > rerun/capture.json
+```
+
+The [isolated run](../results/follow-up.jsonl) starts eight fresh processes with four new seeds. Each measures only the primary pair before testing the allocator. We disabled Python cyclic garbage collection during that comparison. The machine reported AC power and power mode 2 at every check. The design changed several conditions together, so the timing difference between runs cannot be attributed to garbage collection.
+
+The optional capture script starts a separate Metal process per shape. It writes a temporary trace, retains selected names and file lengths, and deletes the trace. Metal’s capture layout can change. A failed extraction does not invalidate the separate allocator measurements.
+
+## Read a raw worker file
+
+Each JSON Lines file begins with the seed, order flag, environment and sample counts. The remaining records have a variant, key count, query count and section. One nanosecond is the timer unit. Memory counters are bytes unless a request is explicitly in KiB.
+
+| Section | Record |
+| --- | --- |
+| timing | Each pair stores the query count run first, then elapsed nanoseconds for the smaller and larger shapes in that fixed order. The suffix field compares their overlapping rows. |
+| memory | Each sample stores idle bytes before the call, active baseline, peak, active with output, idle with output and active after release. The rows field lists zero-based CPU reference positions. |
+| drains | After the memory sample, each step records the request in KiB, remaining idle bytes and active bytes. Earlier requests remain live. |
+| primers | The primer field gives the size in KiB of a single buffer released into the cleared pool. Zero leaves the pool empty. |
+
+The follow-up uses one line per process, including timing, independent allocations and probes. The two worker manifests cover only their respective worker files. The tests check the separate capture and follow-up evidence.
