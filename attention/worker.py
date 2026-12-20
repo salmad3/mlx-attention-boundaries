@@ -141,6 +141,19 @@ def probe(seed, case, primer=0, requests=()):
     return {**asdict(case), "primer": primer, "sample": sample, "steps": steps}
 
 
+def environment():
+    info = mx.device_info()
+    return {
+        "device": info["device_name"],
+        "architecture": info["architecture"],
+        "macos": platform.mac_ver()[0],
+        "python": platform.python_version(),
+        "mlx": mx.__version__,
+        "numpy": np.__version__,
+        "page_bytes": os.sysconf("SC_PAGE_SIZE"),
+    }
+
+
 def run(index):
     if not mx.metal.is_available():
         raise RuntimeError("Measurement requires Apple silicon and Metal")
@@ -156,19 +169,10 @@ def run(index):
         probe(seed, Case("fast", 4096, q), primer=kib)
         for q, kib in order([(n, p) for n in (8, 9) for p in PRIMERS], seed, reverse)
     ]
-    info = mx.device_info()
     return {
         "seed": seed,
         "reverse": reverse,
-        "environment": {
-            "device": info["device_name"],
-            "architecture": info["architecture"],
-            "macos": platform.mac_ver()[0],
-            "python": platform.python_version(),
-            "mlx": mx.__version__,
-            "numpy": np.__version__,
-            "page_bytes": os.sysconf("SC_PAGE_SIZE"),
-        },
+        "environment": environment(),
         "timing": timing,
         "memory": memory,
         "drains": drains,

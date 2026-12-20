@@ -19,7 +19,7 @@ class Case:
 
     @property
     def heads(self):
-        return {"h6": 6, "h12": 12}.get(self.variant, 8)
+        return {"h6": 6, "h10": 10, "h12": 12}.get(self.variant, 8)
 
     @property
     def kv_heads(self):
